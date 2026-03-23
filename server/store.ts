@@ -71,7 +71,7 @@ export class GameStore {
 
   setQueueConfig(config: { maxSize: number; minPlayers: number; timeoutSec: number }): void {
     this.queueMaxSize = config.maxSize
-    this.queueMinPlayers = config.minPlayers
+    this.queueMinPlayers = Math.max(2, config.minPlayers)
     this.queueTimeoutSec = config.timeoutSec
   }
 
@@ -115,7 +115,7 @@ export class GameStore {
       players: [...this.queuePlayers],
       size: this.queuePlayers.length,
       maxSize: this.queueMaxSize,
-      minPlayers: this.queueMinPlayers,
+      minPlayers: Math.max(2, this.queueMinPlayers),
       timeoutSec: this.queueTimeoutSec,
       openedAt: this.queueOpenedAt,
       updatedAt: this.queueUpdatedAt,
@@ -133,7 +133,8 @@ export class GameStore {
   }
 
   canForceStart(nowSec: number = Math.floor(Date.now() / 1000)): boolean {
-    if (this.queuePlayers.length < this.queueMinPlayers) {return false}
+    const requiredPlayers = Math.max(2, this.queueMinPlayers)
+    if (this.queuePlayers.length < requiredPlayers) {return false}
     if (!this.queueOpenedAt) {return false}
     return nowSec >= this.queueOpenedAt + this.queueTimeoutSec
   }

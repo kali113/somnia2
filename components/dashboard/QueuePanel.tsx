@@ -241,7 +241,7 @@ export default function QueuePanel() {
   // Resolve timer source: prefer WebSocket, fall back to on-chain reads
   const resolvedOpenedAt: number | null = wsQueue?.openedAt ?? null
   const resolvedTimeoutSec: number = wsQueue?.timeoutSec ?? 30
-  const resolvedMinPlayers: number = wsQueue?.minPlayers ?? 2
+  const resolvedMinPlayers: number = Math.max(2, wsQueue?.minPlayers ?? 2)
 
   // Compute whether the timer should be active
   const timerActive = !!(resolvedOpenedAt && currentQueueSize >= resolvedMinPlayers)
@@ -392,7 +392,7 @@ export default function QueuePanel() {
                 />
               </div>
               <p className="text-[10px] font-mono text-[rgba(255,255,255,0.35)] mt-1.5">
-                Game auto-starts when timer expires (min 2 players) or queue fills to 20.
+                 Game auto-starts when timer expires once at least 2 players are queued, or when the queue fills to 20.
               </p>
             </>
           ) : (
