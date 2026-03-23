@@ -768,6 +768,60 @@ function startForceStartLoop() {
       })
 
       console.log(`[orchestrator] ⏱ Fallback ${targetFunction} submitted: ${txHash}`)
+
+      // Wait for receipt and process GameStarted event directly — don't rely
+      // solely on the indexer or reactivity subscription to detect it.
+      try {
+        const receipt = await publicClient.waitForTransactionReceipt({
+          hash: txHash,
+          timeout: 30_000,
+        })
+        if (receipt.status === 'success' && receipt.logs.length > 0) {
+          console.log(`[orchestrator] ⏱ Receipt confirmed: ${receipt.logs.length} log(s) in block ${receipt.blockNumber.toString()}`)
+          for (const log of receipt.logs) {
+            if (log.topics.length === 0) {continue}
+            try {
+              const parsed = decodeEventLog({
+                abi: parseAbi([
+                  'event GameStarted(uint256 indexed gameId, address[] players, uint256 prizePool)',
+                ]),
+                topics: log.topics as [`0x${string}`, ...`0x${string}`[]],
+                data: log.data,
+              })
+              if (parsed.eventName === 'GameStarted') {
+                const args = parsed.args as unknown as { gameId: bigint; players: readonly `0x${string}`[]; prizePool: bigint }
+                const players = [...args.players].map((p) => p.toLowerCase())
+                const prizePool = args.prizePool.toString()
+                const now = Math.floor(Date.now() / 1000)
+
+                store.recordQueueGameStarted(players)
+                store.recordMatchStarted({
+                  gameId: Number(args.gameId),
+                  players,
+                  prizePool,
+                  startedAt: now,
+                  txHash,
+                })
+                handleIndexedEvent({
+                  type: 'game_started',
+                  gameId: Number(args.gameId),
+                  players,
+                  prizePool,
+                  txHash,
+                })
+                console.log(`[orchestrator] ✓ GameStarted processed from receipt: gameId=${Number(args.gameId)}, players=${players.length}`)
+              }
+            } catch {
+              // Not a GameStarted log — ignore
+            }
+          }
+        } else if (receipt.status === 'reverted') {
+          console.warn(`[orchestrator] ⏱ ${targetFunction} reverted on-chain`)
+        }
+      } catch (receiptErr) {
+        const msg = receiptErr instanceof Error ? receiptErr.message : String(receiptErr)
+        console.warn(`[orchestrator] ⏱ Receipt wait failed: ${msg}`)
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       broadcast('orchestrator_status', {

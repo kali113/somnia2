@@ -127,23 +127,39 @@ export class Indexer {
     let lastBlock = await this.client.getBlockNumber()
     console.log(`[indexer] Starting from block ${lastBlock.toString()}`)
 
+    const MAX_BLOCK_RANGE = 500n
+
     const poll = async (): Promise<void> => {
       try {
         const currentBlock = await this.client.getBlockNumber()
-        if (currentBlock > lastBlock) {
+        if (currentBlock <= lastBlock) {return}
+
+        // Chunk getLogs to avoid empty results from RPC block range limits
+        let fromBlock = lastBlock + 1n
+        while (fromBlock <= currentBlock) {
+          const toBlock = fromBlock + MAX_BLOCK_RANGE - 1n > currentBlock
+            ? currentBlock
+            : fromBlock + MAX_BLOCK_RANGE - 1n
+
           const logs = await this.client.getLogs({
             address: this.contractAddress,
-            fromBlock: lastBlock + 1n,
-            toBlock: currentBlock,
+            fromBlock,
+            toBlock,
           })
+
+          if (logs.length > 0) {
+            console.log(`[indexer] Found ${logs.length} log(s) in blocks ${fromBlock.toString()}-${toBlock.toString()}`)
+          }
 
           for (const log of logs) {
             await this.processLog(log)
           }
 
-          lastBlock = currentBlock
-          await this.syncQueueState()
+          fromBlock = toBlock + 1n
         }
+
+        lastBlock = currentBlock
+        await this.syncQueueState()
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error)
         console.warn(`[indexer] Poll failed: ${message}`)
