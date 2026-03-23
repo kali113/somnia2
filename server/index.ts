@@ -740,10 +740,32 @@ function startForceStartLoop() {
     if (forceStartInFlight || !orchestratorClient || !orchestratorAccount) {return}
     if (!store.canForceStart()) {return}
 
-    // When the ReactiveOrchestrator is the on-chain orchestrator, the backend
-    // wallet no longer has permission to call forceStartGame() directly on
-    // PixelRoyale. Instead we call manualForceStart() on the orchestrator
-    // contract, which in turn calls forceStartGame() with the correct authority.
+    // ── Create the match immediately (server-authoritative) ──────────────
+    // Don't wait for the on-chain event pipeline (reactivity/indexer) which
+    // is unreliable.  Create the match in-memory, broadcast to clients, and
+    // submit the on-chain tx in the background for record-keeping.
+    const players = store.getQueueState().players.map((p) => p.toLowerCase())
+    const serverGameId = Math.floor(Date.now() / 1000)
+    const now = Math.floor(Date.now() / 1000)
+
+    store.recordQueueGameStarted(players)
+    store.recordMatchStarted({
+      gameId: serverGameId,
+      players,
+      prizePool: '0',
+      startedAt: now,
+      txHash: null,
+    })
+    handleIndexedEvent({
+      type: 'game_started',
+      gameId: serverGameId,
+      players,
+      prizePool: '0',
+      txHash: null,
+    })
+    console.log(`[orchestrator] ✓ Match created server-side: gameId=${serverGameId}, players=${players.length}`)
+
+    // ── Submit on-chain tx in background (fire-and-forget) ──────────────
     const useReactiveOrchestrator = REACTIVE_ORCHESTRATOR_CONFIGURED
     const targetAddress = useReactiveOrchestrator ? REACTIVE_ORCHESTRATOR_ADDRESS : CONTRACT_ADDRESS
     const targetAbi = useReactiveOrchestrator ? MANUAL_FORCE_START_ABI : FORCE_START_ABI
