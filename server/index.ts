@@ -836,7 +836,7 @@ function startForceStartLoop() {
                 })
                 console.log(`[orchestrator] ✓ GameStarted processed from receipt: gameId=${Number(args.gameId)}, players=${players.length}`)
               }
-            } catch (decodeErr) {
+            } catch (_decodeErr) {
               // Not a GameStarted log — log for debugging
               console.log(`[orchestrator] Receipt log decode skipped: ${log.address.slice(0, 10)}... topic0=${log.topics[0]?.slice(0, 20) ?? 'none'}...`)
             }

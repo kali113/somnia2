@@ -628,8 +628,8 @@ function GamePageInner() {
             botCount={botCount}
             mode={gameMode}
             gameId={isMatchMode ? parsedMatchId : 0}
-            verifiedContainers={isMatchMode}
-            verifiedStorms={isMatchMode}
+            verifiedContainers={false}
+            verifiedStorms={false}
           />
 
           <GameHUD
