@@ -64,3 +64,16 @@ matchmakingRouter.get('/matches/:matchId', (req, res) => {
 
   res.json({ match })
 })
+
+matchmakingRouter.post('/leave', (req, res) => {
+  const { store } = getServerLocals(req)
+  const body = req.body as { address?: unknown }
+  const address = typeof body.address === 'string' ? body.address.toLowerCase() : ''
+
+  if (!address || !isValidAddress(address)) {
+    return res.status(400).json({ error: 'Invalid address' })
+  }
+
+  const removed = store.removePlayerFromMatch(address)
+  return res.json({ success: true, removed })
+})

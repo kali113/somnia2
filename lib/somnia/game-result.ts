@@ -4,6 +4,7 @@ export interface GameResultPayload {
   gameId: number
   placements: string[]   // ordered addresses, index 0 = winner
   kills: number[]        // parallel to placements
+  submitter?: string     // wallet address of the submitting player
 }
 
 export interface GameResultResponse {

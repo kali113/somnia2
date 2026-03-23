@@ -277,10 +277,6 @@ gameRouter.post('/result', privilegedWriteLimiter, asyncHandler(async (req, res)
     contractAddress,
   } = getServerLocals(req)
 
-  if (!hasPrivilegedAccess(req)) {
-    return rejectPrivilegedAccess(res)
-  }
-
   const { placements: rawPlacements, kills: rawKills, gameId: rawGameId } = req.body as {
     placements?: unknown
     kills?: unknown
@@ -290,6 +286,21 @@ gameRouter.post('/result', privilegedWriteLimiter, asyncHandler(async (req, res)
   const gameId = Number(rawGameId)
   if (!Number.isInteger(gameId) || gameId < 0) {
     return res.status(400).json({ error: 'Invalid gameId', reason: 'invalid_game_id' })
+  }
+
+  // Allow privileged callers (orchestrator token) unconditionally.
+  // Also allow match participants to submit results (server orchestrator handles on-chain write).
+  if (!hasPrivilegedAccess(req)) {
+    const body = req.body as Record<string, unknown>
+    const submitterAddress = typeof body.submitter === 'string' ? body.submitter.toLowerCase() : ''
+    const activeMatch = store.getMatch(gameId)
+    const isParticipant = activeMatch?.status === 'active'
+      && submitterAddress
+      && isAddress(submitterAddress)
+      && activeMatch.players.some((p) => p === submitterAddress)
+    if (!isParticipant) {
+      return rejectPrivilegedAccess(res)
+    }
   }
 
   const placements = normalizePlacements(rawPlacements)

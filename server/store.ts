@@ -219,6 +219,14 @@ export class GameStore {
     return this.matches.get(matchId)
   }
 
+  removePlayerFromMatch(address: string): boolean {
+    const normalized = address.toLowerCase()
+    const matchId = this.playerToMatch.get(normalized)
+    if (matchId === undefined) {return false}
+    this.playerToMatch.delete(normalized)
+    return true
+  }
+
   // ── Games ───────────────────────────────────────────────────────────────
 
   recordGame(result: StoredGameResult): boolean {

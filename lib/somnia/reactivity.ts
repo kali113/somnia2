@@ -8,6 +8,11 @@ import {
   SOMNIA_TESTNET,
   GAME_CONTRACT_ADDRESS,
   IS_GAME_CONTRACT_CONFIGURED,
+  ZERO_ADDRESS,
+  REACTIVITY_HANDLER_ADDRESS,
+  REACTIVE_ORCHESTRATOR_ADDRESS,
+  REACTIVE_REWARDS_ADDRESS,
+  LEADERBOARD_CONTRACT_ADDRESS,
 } from './config'
 import { pixelRoyaleAbi } from './contract'
 import {
@@ -161,11 +166,19 @@ export function createReactivityConnection(
         connected = true
         onEvent(createConnectionEvent('Connected to Somnia Testnet (Chain ID: 50312)'))
 
+        const watchAddresses = [
+          GAME_CONTRACT_ADDRESS,
+          REACTIVITY_HANDLER_ADDRESS,
+          REACTIVE_ORCHESTRATOR_ADDRESS,
+          REACTIVE_REWARDS_ADDRESS,
+          LEADERBOARD_CONTRACT_ADDRESS,
+        ].filter((addr) => addr.toLowerCase() !== ZERO_ADDRESS)
+
         ws?.send(JSON.stringify({
           jsonrpc: '2.0',
           id: 1,
           method: 'eth_subscribe',
-          params: ['logs', { address: GAME_CONTRACT_ADDRESS }],
+          params: ['logs', { address: watchAddresses.length === 1 ? watchAddresses[0] : watchAddresses }],
         }))
       }
 

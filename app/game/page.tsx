@@ -17,7 +17,7 @@ import type { StormState } from '@/lib/game/storm'
 import { createConnectionEvent, type SomniaEvent, type PlayerEliminatedEventData } from '@/lib/somnia/events'
 import { createReactivityConnection } from '@/lib/somnia/reactivity'
 import { fetchMatchById, type MatchRecord } from '@/lib/somnia/matchmaking-client'
-import { isBackendConfigured, backendConfigError } from '@/lib/somnia/runtime-config'
+import { isBackendConfigured, backendConfigError, buildBackendApiUrl } from '@/lib/somnia/runtime-config'
 import { openContainerVerifiedOnChain } from '@/lib/somnia/chest-log'
 import { commitStormCircleOnChain } from '@/lib/somnia/storm-log'
 import { submitGameResult, botPlaceholderAddress } from '@/lib/somnia/game-result'
@@ -197,6 +197,21 @@ function GamePageInner() {
   const [resultTxHash, setResultTxHash] = useState<string | null>(null)
   const [resultError, setResultError] = useState<string | null>(null)
 
+  const leaveMatch = useCallback(async () => {
+    if (!walletAddress || !isMatchMode) {return}
+    const url = buildBackendApiUrl('/api/matchmaking/leave')
+    if (!url) {return}
+    try {
+      await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ address: walletAddress }),
+      })
+    } catch {
+      // Best-effort — don't block navigation
+    }
+  }, [walletAddress, isMatchMode])
+
   // Audio
   const [muted, setMutedState] = useState(() => isMuted())
   const [touchControls, setTouchControls] = useState(false)
@@ -312,21 +327,12 @@ function GamePageInner() {
 
   // Wallet handlers
   const handleWalletConnect = useCallback((_address: string) => {
-    const conn = createReactivityConnection(handleSomniaEvent)
-    reactivityRef.current = conn
-    conn.connect().then(() => {
-      setIsLiveMode(true)
-    }).catch(() => {
-      setIsLiveMode(false)
-    })
-  }, [handleSomniaEvent])
+    // Reactivity connection is established on mount — no action needed here
+  }, [])
 
   const handleWalletDisconnect = useCallback(() => {
-    setIsLiveMode(false)
     setContainerPrompt(null)
-
-    reactivityRef.current?.disconnect()
-    reactivityRef.current = null
+    // Reactivity connection stays alive for spectator mode
   }, [])
 
   const pushSystemEvent = useCallback((event: SomniaEvent) => {
@@ -459,7 +465,7 @@ function GamePageInner() {
         const kills = participants.map((participant) => participant.kills)
 
         try {
-          const response = await submitGameResult({ gameId: state.gameId, placements, kills })
+          const response = await submitGameResult({ gameId: state.gameId, placements, kills, submitter: walletAddress })
           if (response.success) {
             setResultSubmitting(false)
             setResultTxHash(response.txHash)
@@ -486,10 +492,19 @@ function GamePageInner() {
   }, [containerTxToast])
 
   useEffect(() => {
+    const conn = createReactivityConnection(handleSomniaEvent)
+    reactivityRef.current = conn
+    conn.connect().then(() => {
+      setIsLiveMode(true)
+    }).catch(() => {
+      setIsLiveMode(false)
+    })
+
     return () => {
-      reactivityRef.current?.disconnect()
+      conn.disconnect()
+      reactivityRef.current = null
     }
-  }, [])
+  }, [handleSomniaEvent])
 
   useEffect(() => {
     const media = window.matchMedia('(pointer: coarse)')
@@ -510,20 +525,22 @@ function GamePageInner() {
   // Game callbacks
   const handlePlayAgain = useCallback(() => {
     if (isMatchMode) {
+      void leaveMatch()
       sessionStorage.setItem('pixel_royale_returning_from_game', String(parsedMatchId))
       router.push('/')
     } else {
       window.location.reload()
     }
-  }, [isMatchMode, parsedMatchId, router])
+  }, [isMatchMode, parsedMatchId, router, leaveMatch])
 
   const handleBackToMenu = useCallback(() => {
     // Mark this match as dismissed so the dashboard doesn't redirect back
     if (isMatchMode) {
+      void leaveMatch()
       sessionStorage.setItem('pixel_royale_returning_from_game', String(parsedMatchId))
     }
     router.push('/')
-  }, [router, isMatchMode, parsedMatchId])
+  }, [router, isMatchMode, parsedMatchId, leaveMatch])
 
   const handleSkipSpectating = useCallback(() => {
     const state = gameStateRef.current
