@@ -3,9 +3,11 @@ import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame } from 'remo
 
 import { FounderCaption } from './components/Primitives'
 import { scriptBeats } from './data/script'
+import { ArchitectureScene } from './scenes/ArchitectureScene'
 import { DashboardScene } from './scenes/DashboardScene'
 import { GameplayScene } from './scenes/GameplayScene'
 import { IntroScene } from './scenes/IntroScene'
+import { JudgingScene } from './scenes/JudgingScene'
 import { ClosingScene } from './scenes/ClosingScene'
 
 export interface PixelRoyaleFounderDemoProps {
@@ -20,23 +22,29 @@ export const PixelRoyaleFounderDemo: React.FC<PixelRoyaleFounderDemoProps> = ({ 
 
   return (
     <AbsoluteFill style={{ backgroundColor: '#050508' }}>
+      <Audio src={staticFile('pixel-royale-founder-narration.wav')} />
+
       <Sequence from={0} durationInFrames={240}>
-        <Audio src={staticFile('pixel-royale-vo-intro.wav')} />
         <IntroScene />
       </Sequence>
 
       <Sequence from={210} durationInFrames={210}>
-        <Audio src={staticFile('pixel-royale-vo-dashboard.wav')} />
         <DashboardScene />
       </Sequence>
 
-      <Sequence from={420} durationInFrames={780}>
-        <Audio src={staticFile('pixel-royale-vo-gameplay.wav')} />
+      <Sequence from={420} durationInFrames={630}>
+        <ArchitectureScene />
+      </Sequence>
+
+      <Sequence from={1050} durationInFrames={1200}>
         <GameplayScene />
       </Sequence>
 
-      <Sequence from={1200} durationInFrames={240}>
-        <Audio src={staticFile('pixel-royale-vo-closing.wav')} />
+      <Sequence from={2250} durationInFrames={750}>
+        <JudgingScene />
+      </Sequence>
+
+      <Sequence from={3000} durationInFrames={600}>
         <ClosingScene />
       </Sequence>
 
@@ -51,5 +59,5 @@ export const PixelRoyaleFounderDemo: React.FC<PixelRoyaleFounderDemoProps> = ({ 
 
 export const demoMeta = {
   fps,
-  durationInFrames: 1440,
+  durationInFrames: 3600,
 }
