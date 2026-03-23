@@ -318,12 +318,40 @@ gameRouter.post('/result', privilegedWriteLimiter, asyncHandler(async (req, res)
     return res.status(404).json({ error: 'Active match not found', reason: 'match_not_found' })
   }
 
+  const now = Math.floor(Date.now() / 1000)
+  const winner = placements[0].toLowerCase()
+  const normalizedPlacements = placements.map((p) => p.toLowerCase())
+  const prizePool = match.prizePool
+
+  const recordOffChainResult = (txHash: string | null) => {
+    store.recordMatchEnded({
+      gameId,
+      winner,
+      placements: normalizedPlacements,
+      prizePool,
+      endedAt: now,
+      txHash,
+    })
+
+    store.recordGame({
+      gameId,
+      timestamp: now,
+      winner,
+      placements: normalizedPlacements,
+      kills,
+      prizePool,
+      playerCount: placements.length,
+    })
+  }
+
   if (!orchestratorClient || contractAddress.toLowerCase() === ZERO_ADDRESS) {
-    return res.status(503).json({ error: 'On-chain result submission unavailable', reason: 'orchestrator_unavailable' })
+    recordOffChainResult(null)
+    return res.json({ success: true, gameId, txHash: null, offChainOnly: true })
   }
   const orchestratorAccount = orchestratorClient.account
   if (!orchestratorAccount) {
-    return res.status(503).json({ error: 'On-chain result submission unavailable', reason: 'orchestrator_unavailable' })
+    recordOffChainResult(null)
+    return res.json({ success: true, gameId, txHash: null, offChainOnly: true })
   }
 
   // Idempotency check: if the game is already settled on-chain, return early
@@ -391,36 +419,19 @@ gameRouter.post('/result', privilegedWriteLimiter, asyncHandler(async (req, res)
     console.log(`[game] Submitted result for game #${gameId} on-chain: ${txHash}`)
 
     // Update store directly (don't wait for indexer)
-    const now = Math.floor(Date.now() / 1000)
-    const winner = placements[0].toLowerCase()
-    const prizePool = match.prizePool
-
-    store.recordMatchEnded({
-      gameId,
-      winner,
-      placements: placements.map((p) => p.toLowerCase()),
-      prizePool,
-      endedAt: now,
-      txHash,
-    })
-
-    store.recordGame({
-      gameId,
-      timestamp: now,
-      winner,
-      placements: placements.map((p) => p.toLowerCase()),
-      kills,
-      prizePool,
-      playerCount: placements.length,
-    })
+    recordOffChainResult(txHash)
 
     return res.json({ success: true, gameId, txHash })
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     console.error(`[game] Failed to submit result for game #${gameId}: ${message}`)
-    return res.status(500).json({
-      error: 'Failed to submit game result',
-      reason: 'tx_failed',
+    recordOffChainResult(null)
+    return res.json({
+      success: true,
+      gameId,
+      txHash: null,
+      offChainOnly: true,
+      warning: 'on_chain_submission_failed',
     })
   }
 }))

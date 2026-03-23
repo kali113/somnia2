@@ -428,6 +428,7 @@ function handleIndexedEvent(event: IndexedEvent) {
       break
     }
     case 'player_eliminated': {
+      broadcastMatchUpdated(event.gameId)
       broadcastGameEvent(event)
       break
     }
@@ -669,6 +670,31 @@ async function startReactivitySubscription(): Promise<void> {
               winner,
               placements,
               prizePool,
+              txHash: null,
+            })
+          } else if (decoded.eventName === 'PlayerEliminated') {
+            const args = decoded.args as {
+              gameId: bigint
+              player: Address
+              killer: Address
+              placement: bigint
+              timestamp: bigint
+            }
+            const gameId = Number(args.gameId)
+            const player = args.player.toLowerCase()
+
+            store.recordPlayerEliminated({
+              gameId,
+              player,
+            })
+
+            handleIndexedEvent({
+              type: 'player_eliminated',
+              gameId,
+              player,
+              killer: args.killer.toLowerCase(),
+              placement: Number(args.placement),
+              eliminatedAt: Number(args.timestamp),
               txHash: null,
             })
           }

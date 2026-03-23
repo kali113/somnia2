@@ -81,7 +81,7 @@ export default function QueuePanel() {
   )
 
   // ── Matchmaking WebSocket for countdown timer ─────────────────────────
-  const { queue: wsQueue, me: matchmakingMe, refresh: refreshMatchmaking, backendConfigured, dismissMatch } = useMatchmaking(address ?? undefined)
+  const { queue: wsQueue, me: matchmakingMe, activeMatch, refresh: refreshMatchmaking, backendConfigured, dismissMatch } = useMatchmaking(address ?? undefined)
 
   // ── Countdown timer state (hooks must be declared unconditionally) ─────
   const [countdown, setCountdown] = useState<number | null>(null)
@@ -192,6 +192,7 @@ export default function QueuePanel() {
   useEffect(() => {
     const matchId = matchmakingMe?.matchId
     if (typeof matchId !== 'number') {return}
+    if (matchmakingMe?.match?.status === 'ended') {return}
 
     if (typeof matchmakingMe?.redirectPath === 'string' && matchmakingMe.redirectPath.length > 0) {
       router.replace(matchmakingMe.redirectPath)
@@ -199,7 +200,7 @@ export default function QueuePanel() {
     }
 
     router.replace(`/game?matchId=${matchId}`)
-  }, [matchmakingMe?.matchId, matchmakingMe?.redirectPath, router])
+  }, [matchmakingMe?.matchId, matchmakingMe?.match?.status, matchmakingMe?.redirectPath, router])
 
   const currentQueueSize = wsQueue?.size ?? 0
   const hasEnoughBalance = balance ? balance.value >= MIN_QUEUE_BALANCE : false
@@ -463,6 +464,11 @@ export default function QueuePanel() {
               Entering match...
             </span>
           </div>
+          {activeMatch && activeMatch.status === 'active' && (
+            <p className="mt-2 text-xs font-mono text-[rgba(255,255,255,0.5)]">
+              {activeMatch.remainingCount} human player{activeMatch.remainingCount !== 1 ? 's' : ''} remaining
+            </p>
+          )}
         </div>
       ) : playerInQueue ? (
         <button

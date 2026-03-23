@@ -25,6 +25,8 @@ export interface MatchRecord {
   gameId: number
   status: 'active' | 'ended'
   players: string[]
+  remainingPlayers: string[]
+  remainingCount: number
   botSlots: number
   totalSlots: number
   prizePool: string
@@ -268,6 +270,28 @@ export function useMatchmaking(address?: string) {
               if (prev.matchId !== match.matchId) {return prev}
               return match
             })
+
+            setMe((prev) => {
+              if (!prev || prev.matchId !== match.matchId) {
+                return prev
+              }
+
+              if (match.status === 'ended') {
+                dismissedMatchIdsRef.current.add(match.matchId)
+                return {
+                  ...prev,
+                  status: 'idle',
+                  matchId: undefined,
+                  redirectPath: undefined,
+                  match,
+                }
+              }
+
+              return {
+                ...prev,
+                match,
+              }
+            })
             return
           }
 
@@ -280,6 +304,7 @@ export function useMatchmaking(address?: string) {
             }
 
             if (address && payload.address.toLowerCase() !== address.toLowerCase()) {return}
+            if (payload.status === 'ended' || dismissedMatchIdsRef.current.has(payload.matchId)) {return}
 
             refreshRequestIdRef.current += 1
             setMe((prev) => ({

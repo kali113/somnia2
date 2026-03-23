@@ -337,10 +337,18 @@ export class Indexer {
       }
 
       if (parsed.eventName === 'PlayerEliminated') {
+        const gameId = Number(parsed.args.gameId)
+        const player = parsed.args.player.toLowerCase()
+
+        this.store.recordPlayerEliminated({
+          gameId,
+          player,
+        })
+
         this.onEvent({
           type: 'player_eliminated',
-          gameId: Number(parsed.args.gameId),
-          player: parsed.args.player.toLowerCase(),
+          gameId,
+          player,
           killer: parsed.args.killer.toLowerCase(),
           placement: Number(parsed.args.placement),
           eliminatedAt: Number(parsed.args.timestamp),

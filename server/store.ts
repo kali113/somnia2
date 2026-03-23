@@ -41,6 +41,8 @@ export interface MatchRecord {
   gameId: number
   status: MatchStatus
   players: string[]
+  remainingPlayers: string[]
+  remainingCount: number
   botSlots: number
   totalSlots: number
   prizePool: string
@@ -153,6 +155,8 @@ export class GameStore {
       gameId: input.gameId,
       status: 'active',
       players: playerAddresses,
+      remainingPlayers: playerAddresses,
+      remainingCount: playerAddresses.length,
       botSlots: Math.max(0, this.queueMaxSize - playerAddresses.length),
       totalSlots: this.queueMaxSize,
       prizePool: input.prizePool,
@@ -187,6 +191,8 @@ export class GameStore {
       gameId: input.gameId,
       status: 'ended',
       players: existing?.players ?? playerAddresses,
+      remainingPlayers: input.winner ? [input.winner.toLowerCase()] : [],
+      remainingCount: input.winner ? 1 : 0,
       botSlots: existing?.botSlots ?? Math.max(0, this.queueMaxSize - playerAddresses.length),
       totalSlots: existing?.totalSlots ?? this.queueMaxSize,
       prizePool: input.prizePool,
@@ -204,6 +210,33 @@ export class GameStore {
       if (assignedMatchId === input.gameId) {
         this.playerToMatch.delete(player)
       }
+    }
+
+    return match
+  }
+
+  recordPlayerEliminated(input: {
+    gameId: number
+    player: string
+  }): MatchRecord | null {
+    const existing = this.matches.get(input.gameId)
+    if (!existing || existing.status !== 'active') {
+      return null
+    }
+
+    const normalizedPlayer = input.player.toLowerCase()
+    const remainingPlayers = existing.remainingPlayers.filter((player) => player !== normalizedPlayer)
+    const match: MatchRecord = {
+      ...existing,
+      remainingPlayers,
+      remainingCount: remainingPlayers.length,
+    }
+
+    this.matches.set(match.matchId, match)
+
+    const assignedMatchId = this.playerToMatch.get(normalizedPlayer)
+    if (assignedMatchId === input.gameId) {
+      this.playerToMatch.delete(normalizedPlayer)
     }
 
     return match

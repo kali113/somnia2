@@ -523,9 +523,9 @@ function GamePageInner() {
   }, [])
 
   // Game callbacks
-  const handlePlayAgain = useCallback(() => {
+  const handlePlayAgain = useCallback(async () => {
     if (isMatchMode) {
-      void leaveMatch()
+      await leaveMatch()
       sessionStorage.setItem('pixel_royale_returning_from_game', String(parsedMatchId))
       router.push('/')
     } else {
@@ -533,10 +533,10 @@ function GamePageInner() {
     }
   }, [isMatchMode, parsedMatchId, router, leaveMatch])
 
-  const handleBackToMenu = useCallback(() => {
+  const handleBackToMenu = useCallback(async () => {
     // Mark this match as dismissed so the dashboard doesn't redirect back
     if (isMatchMode) {
-      void leaveMatch()
+      await leaveMatch()
       sessionStorage.setItem('pixel_royale_returning_from_game', String(parsedMatchId))
     }
     router.push('/')
@@ -607,7 +607,7 @@ function GamePageInner() {
             <p className="text-xs font-mono text-[#ff4444]">{matchError}</p>
           ) : (
             <p className="text-xs font-mono text-[#3ae8ff]">
-              Match #{parsedMatchId} • {match?.players.length ?? '?'} human • {botCount} bots
+              Match #{parsedMatchId} • {match?.remainingCount ?? match?.players.length ?? '?'} human remaining • {botCount} bots
             </p>
           )}
         </div>
@@ -661,8 +661,8 @@ function GamePageInner() {
             placement={placement}
             gameTime={gameTime}
             mode={gameMode}
-            onPlayAgain={handlePlayAgain}
-            onBackToMenu={handleBackToMenu}
+            onPlayAgain={() => { void handlePlayAgain() }}
+            onBackToMenu={() => { void handleBackToMenu() }}
             isMatchMode={isMatchMode}
             resultSubmitting={resultSubmitting}
             resultTxHash={resultTxHash}
