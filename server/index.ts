@@ -781,12 +781,15 @@ function startForceStartLoop() {
           for (const log of receipt.logs) {
             if (log.topics.length === 0) {continue}
             try {
+              // Try both PixelRoyale and orchestrator ABIs — the GameStarted event
+              // may be emitted from the ReactiveOrchestrator contract.
               const parsed = decodeEventLog({
                 abi: parseAbi([
                   'event GameStarted(uint256 indexed gameId, address[] players, uint256 prizePool)',
                 ]),
                 topics: log.topics as [`0x${string}`, ...`0x${string}`[]],
                 data: log.data,
+                strict: false,
               })
               if (parsed.eventName === 'GameStarted') {
                 const args = parsed.args as unknown as { gameId: bigint; players: readonly `0x${string}`[]; prizePool: bigint }
@@ -811,8 +814,9 @@ function startForceStartLoop() {
                 })
                 console.log(`[orchestrator] ✓ GameStarted processed from receipt: gameId=${Number(args.gameId)}, players=${players.length}`)
               }
-            } catch {
-              // Not a GameStarted log — ignore
+            } catch (decodeErr) {
+              // Not a GameStarted log — log for debugging
+              console.log(`[orchestrator] Receipt log decode skipped: ${log.address.slice(0, 10)}... topic0=${log.topics[0]?.slice(0, 20) ?? 'none'}...`)
             }
           }
         } else if (receipt.status === 'reverted') {
