@@ -109,7 +109,6 @@ Highlights:
 - queue lifecycle and match assignment
 - authoritative off-chain match state
 - reactive event handling wired into product surfaces
-- Remotion founder demo included for walkthrough clarity
 
 ### Real-Time UX
 
@@ -207,22 +206,6 @@ If using GitHub Pages, provide:
 Repository workflow:
 
 - `.github/workflows/deploy-pages.yml`
-
-## Founder demo video
-
-This repo also includes a Remotion-based founder walkthrough built specifically for judges.
-
-Relevant files:
-
-- `remotion/PixelRoyaleFounderDemo.tsx`
-- `remotion/scenes/`
-- `remotion/SCRIPT.md`
-
-Render locally:
-
-```bash
-pnpm remotion:render
-```
 
 ## Summary
 
